@@ -2,8 +2,6 @@
 
 An end-to-end, 36-node **n8n** workflow that automates inbound lead validation, CRM enrichment, custom JavaScript scoring, document generation, and tiered sales onboarding—reducing manual lead processing time from **~30 minutes to under 1 minute** per submission.
 
-![Sarthi n8n Workflow Overview](assets/workflow-overview.png)
-
 ---
 
 ## Key Highlights
