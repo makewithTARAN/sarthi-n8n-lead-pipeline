@@ -1,0 +1,1985 @@
+{
+  "name": "Sarthi - Automated Lead Qualification & Onboarding Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "contact us ",
+        "formDescription": "Please fill out the form below with details, and we will get back to you shortly ",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "placeholder": "your name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "placeholder": "your email goes here ",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "website",
+              "placeholder": "your company website"
+            },
+            {
+              "fieldLabel": "job title",
+              "placeholder": "your job title goes here",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "interested area",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "sales"
+                  },
+                  {
+                    "option": "support"
+                  },
+                  {
+                    "option": "partnership"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        -144
+      ],
+      "id": "55851c3c-1670-4208-8ae1-e2c8a73a1ae5",
+      "name": "On form submission",
+      "webhookId": "YOUR_FORM_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "operation": "emailVerifier",
+        "email": "={{ $json.Email }}"
+      },
+      "type": "n8n-nodes-base.hunter",
+      "typeVersion": 1,
+      "position": [
+        448,
+        -320
+      ],
+      "id": "df9fcead-e7f0-46f5-a7ea-6baffcc6c39c",
+      "name": "Hunter",
+      "credentials": {
+        "hunterApi": {
+          "id": "YOUR_HUNTER_CREDENTIAL_ID",
+          "name": "Hunter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bfbcad06-0c24-4cbd-a89c-91a37dfc4e06",
+              "leftValue": "={{ $json.Email.isEmail()}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cc01c2a5-04c7-4c9b-b313-96a9bda159c4",
+              "leftValue": "={{ $json.Email.length }}",
+              "rightValue": 10,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "13f5fce0-96d1-438d-ac21-11d3bcd95654",
+              "leftValue": "={{ [\"fakemail.com\",\"testmail.com\",\"rumail.com\",\"ymail.com\"] }}",
+              "rightValue": "={{ $json.Email.extractDomain() }}",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        -144
+      ],
+      "id": "79d0069e-ced5-4dc2-88d6-17198415c121",
+      "name": "basic email validation"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6e2ebafe-74a5-495f-8f61-49fdc4119974",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "valid",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "321f362f-58da-4cca-8d23-f2b1a652153c",
+              "leftValue": "={{ $json.score }}",
+              "rightValue": 20,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        -320
+      ],
+      "id": "1f3ce6d0-e2bf-4c8b-b52e-d09e02bc3297",
+      "name": "3rd party email validation"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "sarthi-lead-logs",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "all-lead-logs",
+          "cachedResultUrl": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $now }}",
+            "Full name": "={{ $('On form submission').item.json.Name }}",
+            "Email": "={{ $('On form submission').item.json.Email }}",
+            "Company": "={{ $('On form submission').item.json.website }}",
+            "Status": "discarded",
+            "Reason": "3rd party email validation failed due to invalid status of email or low deliverable score"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Full name",
+              "displayName": "Full name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Lead value",
+              "displayName": "Lead value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reason",
+              "displayName": "Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        -192
+      ],
+      "id": "46f0a12a-5004-4452-932a-32baa97367e1",
+      "name": "log discarded lead - 3rd party email validation failed",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "sarthi-lead-logs",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "all-lead-logs",
+          "cachedResultUrl": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $now }}",
+            "Full name": "={{ $('On form submission').item.json.Name }}",
+            "Email": "={{ $('On form submission').item.json.Email }}",
+            "Company": "={{ $('On form submission').item.json.website }}",
+            "Status": "discarded",
+            "Reason": "basic email validation"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Full name",
+              "displayName": "Full name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Lead value",
+              "displayName": "Lead value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reason",
+              "displayName": "Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        -128
+      ],
+      "id": "ed6ecee5-003e-4343-9d62-7e5bcd0286fc",
+      "name": "log discarded - basic email validation",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3a98d519-0fdd-40d6-991c-9e5db30ea061",
+              "name": "domain ",
+              "value": "example",
+              "type": "string"
+            },
+            {
+              "id": "7f246633-a468-4d24-b2cf-c326f7196afb",
+              "name": "url",
+              "value": "https://example.com/",
+              "type": "string"
+            },
+            {
+              "id": "c2a2c389-c072-4d31-b361-6bf23d9ccb2c",
+              "name": "Region",
+              "value": "IN",
+              "type": "string"
+            },
+            {
+              "id": "9255fd48-eb5c-4ae7-a356-8f76578dc7f1",
+              "name": "Industry",
+              "value": "Software",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        -480
+      ],
+      "id": "3b788baf-5a16-4050-a5f5-e1404a1fb785",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "mode": "list",
+          "cachedResultName": "n8n Sales CRM",
+          "cachedResultUrl": ""
+        },
+        "table": {
+          "__rl": true,
+          "value": "YOUR_AIRTABLE_TABLE_ID",
+          "mode": "list",
+          "cachedResultName": "Accounts",
+          "cachedResultUrl": ""
+        },
+        "filterByFormula": "={e-mail}='{{ $json.email }}'",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        -480
+      ],
+      "id": "6b9565e3-1aad-42f6-a4a4-bb28cb8916ad",
+      "name": "Search records",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "YOUR_AIRTABLE_CREDENTIAL_ID",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1120,
+        -384
+      ],
+      "id": "a843284a-6038-4d14-ae32-d2add1dd6137",
+      "name": "unified enriched profile"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "advanced": true,
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "fields['e-mail']",
+              "field2": "email"
+            }
+          ]
+        },
+        "joinMode": "enrichInput2",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1568,
+        -384
+      ],
+      "id": "cc4e7545-654f-4eba-83b9-58be53c51e96",
+      "name": "unified rich profile - with CRM data"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notExists",
+                      "singleValue": true
+                    },
+                    "id": "9654e6ed-11b4-454e-8f48-9720234e078a"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "New customer"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "55910b70-5326-4f22-b7a2-076a6d51c546",
+                    "leftValue": "={{ $json.fields['total revenue'].toNumber() }}",
+                    "rightValue": 100000,
+                    "operator": {
+                      "type": "number",
+                      "operation": "lt"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "General customer"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "4691322c-fa7a-4d68-a112-a20fff78d319",
+                    "leftValue": "={{ $json.fields['total revenue'].toNumber() }}",
+                    "rightValue": 100000,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gte"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "VIP customer"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1792,
+        -400
+      ],
+      "id": "9432ece5-0376-4fed-9e6b-e46e83c3d0c0",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1ea4f3f-c343-4e14-8303-7773124bd19a",
+              "name": "customer_type_tag",
+              "value": "new customer",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2016,
+        -512
+      ],
+      "id": "739d24ab-7558-46f5-a25d-8e1e90cef59d",
+      "name": "Tag-new-customer"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1ea4f3f-c343-4e14-8303-7773124bd19a",
+              "name": "customer_type_tag",
+              "value": "General customer",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2016,
+        -320
+      ],
+      "id": "521a3b00-54a3-49bc-9b9b-2515f7ec930f",
+      "name": "Tag-General-Customer"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1ea4f3f-c343-4e14-8303-7773124bd19a",
+              "name": "customer_type_tag",
+              "value": "VIP customer",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2016,
+        -128
+      ],
+      "id": "36e926bb-b622-419b-872b-12820f813202",
+      "name": "Tag-VIP-Customer"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1ea4f3f-c343-4e14-8303-7773124bd19a",
+              "name": "Lead-Score",
+              "value": 0,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2240,
+        -416
+      ],
+      "id": "4f288a73-27f0-4ec9-8936-4acd9a77df18",
+      "name": "initialize-lead-score"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6ae25531-2368-4101-aae2-c9160b3cc35f",
+              "leftValue": "={{ $('Hunter').item.json.score }}",
+              "rightValue": 60,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2464,
+        -416
+      ],
+      "id": "67037405-7575-489a-ae5b-d2216344b92c",
+      "name": "check email confidence"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6ae25531-2368-4101-aae2-c9160b3cc35f",
+              "leftValue": "={{ [\"IN\",\"UK\",\"US\"] }}",
+              "rightValue": "={{ $('Edit Fields').item.json.Region }}",
+              "operator": {
+                "type": "array",
+                "operation": "contains",
+                "rightType": "any"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2912,
+        -416
+      ],
+      "id": "d02efba2-6f4d-4ec5-a319-5e6cc71ef1c4",
+      "name": "check service region"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1ea4f3f-c343-4e14-8303-7773124bd19a",
+              "name": "Lead-Score",
+              "value": "={{ $('initialize-lead-score').item.json['Lead-Score'] +1 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2688,
+        -544
+      ],
+      "id": "6ce448dc-f19b-4f51-9e93-25c7a16c23cf",
+      "name": "Increment-Lead-score"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1ea4f3f-c343-4e14-8303-7773124bd19a",
+              "name": "Lead-Score",
+              "value": "={{ $json['Lead-Score']+1 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3136,
+        -560
+      ],
+      "id": "af5dc61b-efcf-41a7-bb45-5ad314445935",
+      "name": "Incremet-lead-score 2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6ae25531-2368-4101-aae2-c9160b3cc35f",
+              "leftValue": "=Software",
+              "rightValue": "={{ $('Edit Fields').item.json.Industry }}",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3360,
+        -416
+      ],
+      "id": "7cd82e8d-7676-4e17-9cad-cd02d7db0ab3",
+      "name": "check industry"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1ea4f3f-c343-4e14-8303-7773124bd19a",
+              "name": "Lead-Score",
+              "value": "={{ $('Incremet-lead-score 2').item.json['Lead-Score']+1}}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3584,
+        -560
+      ],
+      "id": "7450f0b9-edd7-491f-8b1b-572633897a92",
+      "name": "Incremet-lead-score 3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfor (const item of items) {\n\n  // Get the existing lead score\n  const leadScore = Number(item.json[\"Lead-Score\"]);\n\n  // Add a new variable without removing existing data\n  if (leadScore === 3) {\n    item.json.lead_value = \"High Value Lead\";\n  }\n  else if (leadScore === 2) {\n    item.json.lead_value = \"Medium Value Lead\";\n  }\n  else if (leadScore === 1) {\n    item.json.lead_value = \"Low Value Lead\";\n  }\n  else {\n    item.json.lead_value = \"Unqualified Lead\";\n  }\n}\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3808,
+        -416
+      ],
+      "id": "c2c2b98e-40ad-4687-940a-515694f3a33b",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.lead_value }}",
+                    "rightValue": "High Value Lead",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "c6a2da52-9ef2-4822-83e8-4c355328ff68"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "High Value Lead"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "f1a14b2d-4fd3-49e6-8564-089e34591161",
+                    "leftValue": "={{ $json.lead_value }}",
+                    "rightValue": "Medium Value Lead",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Medium Value Lead"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "af2b2757-0262-4e52-b713-5a47b59a9919",
+                    "leftValue": "={{ $json.lead_value }}",
+                    "rightValue": "Low Value Lead ",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Low Value Lead "
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        4000,
+        -192
+      ],
+      "id": "d6385269-4aa8-4fcf-967c-2d79c2de0771",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_CHANNEL_ID",
+          "mode": "list",
+          "cachedResultName": "high-value-leads"
+        },
+        "text": "Hey new high value lead has been arrived . Pls check out the details on PDF which has been uploaded on google drive .",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        4368,
+        -304
+      ],
+      "id": "d96c2a5f-8d8b-40af-a206-e7d293f4c975",
+      "name": "Alert Account executive",
+      "webhookId": "YOUR_SLACK_WEBHOOK_ID_1",
+      "credentials": {
+        "slackApi": {
+          "id": "YOUR_SLACK_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "your-email@example.com",
+          "mode": "list",
+          "cachedResultName": "your-email@example.com"
+        },
+        "start": "={{ $now.plus(5, 'days').plus(1, 'hour') }}",
+        "end": "={{ $now.plus(5, 'days').plus(2 , 'hour') }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ $('On form submission').item.json.Email }}"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        4592,
+        -304
+      ],
+      "id": "95036618-9694-4710-84dc-50752925ddb6",
+      "name": "Create an event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "YOUR_GOOGLE_CALENDAR_CREDENTIAL_ID",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5040,
+        -304
+      ],
+      "id": "b653a575-b81d-49a8-9fa2-f24c35b2cc3b",
+      "name": "Wait",
+      "webhookId": "YOUR_WAIT_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('On form submission').item.json.Email }}",
+        "subject": "welcome to our community",
+        "message": "hey just reaching at you for part of our community",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        4816,
+        -304
+      ],
+      "id": "ddf6565c-7987-4096-a439-fd05ea3f17f1",
+      "name": "welcome mail",
+      "webhookId": "YOUR_GMAIL_WEBHOOK_ID_1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('On form submission').item.json.Email }}",
+        "subject": "welcome to our team",
+        "message": "hey just reaching out to tell you that we have arranged your meeting with our sales executive ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        5264,
+        -304
+      ],
+      "id": "02334fd5-fa9c-4332-91d9-55d23d22700e",
+      "name": "follow up",
+      "webhookId": "YOUR_GMAIL_WEBHOOK_ID_2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3776,
+        -192
+      ],
+      "id": "01f7d6ad-1060-4b0d-9e43-202a3af06cff",
+      "name": "FINAL DATA"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{ $json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "replaceAll",
+              "text": "[company_name]",
+              "replaceText": "={{ $('Edit Fields').item.json['domain '] }}"
+            },
+            {
+              "action": "replaceAll",
+              "text": " [full_name]",
+              "replaceText": "={{ $('On form submission').item.json.Name }}"
+            },
+            {
+              "action": "replaceAll",
+              "text": "[email]",
+              "replaceText": "={{ $('On form submission').item.json.Email }}"
+            },
+            {
+              "action": "replaceAll",
+              "text": "[company_industry]",
+              "replaceText": "={{ $('Edit Fields').item.json.Industry }}"
+            },
+            {
+              "action": "replaceAll",
+              "text": "[company_region]",
+              "replaceText": "={{ $('Edit Fields').item.json.Region }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        4592,
+        -496
+      ],
+      "id": "9a07689d-4b05-4ae0-81c7-6c32436faa68",
+      "name": "replace-dynamic-data",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "YOUR_GOOGLE_DOCS_CREDENTIAL_ID",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "copy",
+        "fileId": {
+          "__rl": true,
+          "value": "YOUR_TEMPLATE_DOC_ID",
+          "mode": "list",
+          "cachedResultName": "[company_name]-[full_name]-[customer-type]-template",
+          "cachedResultUrl": ""
+        },
+        "name": "={{ $('Edit Fields').item.json['domain '] }}-{{ $('On form submission').item.json.Name }}-{{ $('Code in JavaScript').item.json.lead_value }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        4368,
+        -496
+      ],
+      "id": "cac7994c-84d2-43b5-adec-71f9ffc0bd77",
+      "name": "Copy base tempelate",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_DRIVE_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.documentId }}",
+          "mode": "id"
+        },
+        "options": {
+          "binaryPropertyName": "data",
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "application/pdf"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        4816,
+        -496
+      ],
+      "id": "c1c9b880-c373-46cb-8930-2eef0b6b8627",
+      "name": "Download as PDF",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_DRIVE_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "={{ $('Copy base tempelate').item.json.name }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "YOUR_DRIVE_OUTPUT_FOLDER_ID",
+          "mode": "list",
+          "cachedResultName": "n8n-sarthi-output",
+          "cachedResultUrl": ""
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        5040,
+        -496
+      ],
+      "id": "c0030b95-0161-4c64-89dd-04b69b6300f2",
+      "name": "upload pdf",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_DRIVE_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "deleteFile",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('replace-dynamic-data').item.json.documentId }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        5264,
+        -496
+      ],
+      "id": "5f9bd985-53ef-444f-8b14-8b2c53f5b406",
+      "name": "Delete previous docs file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_DRIVE_CREDENTIAL_ID",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_CHANNEL_ID",
+          "mode": "list",
+          "cachedResultName": "high-value-leads"
+        },
+        "text": "A new lead has been uploaded for your review and further processing",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        5488,
+        -496
+      ],
+      "id": "2f5bc6fc-6ea8-4f09-ad2a-7a076a9766d0",
+      "name": "Notify Content Cordinator",
+      "webhookId": "YOUR_SLACK_WEBHOOK_ID_2",
+      "credentials": {
+        "slackApi": {
+          "id": "YOUR_SLACK_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "sales-manager@example.com",
+        "subject": "approval required for new Medium-Value-Lead",
+        "message": "Hey, kindly review the Google document uploaded in the Google Drive and provide your guidance for further actions.",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        4368,
+        -128
+      ],
+      "id": "9d1ea512-2c99-449c-b586-fb296f7d366f",
+      "name": "send for sales manager approval",
+      "webhookId": "YOUR_GMAIL_WEBHOOK_ID_3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "sarthi-lead-logs",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "all-lead-logs",
+          "cachedResultUrl": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $now }}",
+            "Full name": "={{ $('FINAL DATA').item.json.fields.Name }}",
+            "Email": "={{ $('FINAL DATA').item.json.fields['e-mail'] }}",
+            "Company": "={{ $('FINAL DATA').item.json.fields['company name'] }}",
+            "Lead value": "={{ $('FINAL DATA').item.json.lead_value }}",
+            "Status": "={{ $('FINAL DATA').item.json.status }}",
+            "Reason": "account sales executive is reaching"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Full name",
+              "displayName": "Full name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Lead value",
+              "displayName": "Lead value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reason",
+              "displayName": "Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        5488,
+        -304
+      ],
+      "id": "769d5b4c-7b05-406a-8d4e-c12af71b5614",
+      "name": "make an all lead log",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "sarthi-lead-logs",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "YOUR_NURTURE_SHEET_GID",
+          "mode": "list",
+          "cachedResultName": "leads-to-be-nurtured",
+          "cachedResultUrl": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Status": "To-Be-Nurtured",
+            "Reason": "Need more research and bandwidth for further profile enrichment",
+            "Full name": "={{ $('FINAL DATA').item.json.fields.Name }}",
+            "Company": "={{ $('FINAL DATA').item.json.fields['company name'] }}",
+            "Email": "={{ $('FINAL DATA').item.json.fields['e-mail'] }}",
+            "Lead value": "={{ $('FINAL DATA').item.json.lead_value }}",
+            "Timestamp": "={{ $now }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Full name",
+              "displayName": "Full name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Lead value",
+              "displayName": "Lead value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reason",
+              "displayName": "Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4576,
+        80
+      ],
+      "id": "93d944eb-c5df-4619-ae2f-b8f1914df0e5",
+      "name": "Add an all lead-log-entry",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "sarthi-lead-logs",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "YOUR_NURTURE_SHEET_GID",
+          "mode": "list",
+          "cachedResultName": "leads-to-be-nurtured",
+          "cachedResultUrl": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Full Name ": "={{ $('FINAL DATA').item.json.fields.Name }}",
+            "Email": "={{ $('FINAL DATA').item.json.fields['e-mail'] }}",
+            "Company": "={{ $('FINAL DATA').item.json.fields['company name'] }}",
+            "Lead Value": "={{ $('FINAL DATA').item.json.lead_value }}",
+            "Reason For Nurture": "need more research and details ."
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Full Name ",
+              "displayName": "Full Name ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Lead Value",
+              "displayName": "Lead Value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reason For Nurture",
+              "displayName": "Reason For Nurture",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4304,
+        80
+      ],
+      "id": "6f422352-fb39-49f4-8d8d-e354c301d5a8",
+      "name": "leads to be enrich",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b1a79ff8-8f50-4bc3-9c8f-319d1b01d2de",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4592,
+        -128
+      ],
+      "id": "619475c1-f2b9-40bc-bad7-d8c2a09cf8e7",
+      "name": "sales manager approved ?"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "sarthi-lead-logs",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "all-lead-logs",
+          "cachedResultUrl": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $now }}",
+            "Full name": "={{ $('FINAL DATA').item.json.fields.Name }}",
+            "Email": "={{ $('FINAL DATA').item.json.fields['e-mail'] }}",
+            "Company": "={{ $('FINAL DATA').item.json.fields['company name'] }}",
+            "Lead value": "={{ $('FINAL DATA').item.json.lead_value }}",
+            "Status": "approved",
+            "Reason": "approved by the sales executive "
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Full name",
+              "displayName": "Full name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Lead value",
+              "displayName": "Lead value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reason",
+              "displayName": "Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4864,
+        -128
+      ],
+      "id": "68432272-8dd4-45e2-87d1-9ebb51c96519",
+      "name": "Make an all-lead -log",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "basic email validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "basic email validation": {
+      "main": [
+        [
+          {
+            "node": "Hunter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "log discarded - basic email validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hunter": {
+      "main": [
+        [
+          {
+            "node": "3rd party email validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3rd party email validation": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "unified enriched profile",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "log discarded lead - 3rd party email validation failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "unified enriched profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search records": {
+      "main": [
+        [
+          {
+            "node": "unified rich profile - with CRM data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "unified enriched profile": {
+      "main": [
+        [
+          {
+            "node": "Search records",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "unified rich profile - with CRM data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "unified rich profile - with CRM data": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "FINAL DATA",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Tag-new-customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tag-General-Customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tag-VIP-Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag-new-customer": {
+      "main": [
+        [
+          {
+            "node": "initialize-lead-score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag-General-Customer": {
+      "main": [
+        [
+          {
+            "node": "initialize-lead-score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag-VIP-Customer": {
+      "main": [
+        [
+          {
+            "node": "initialize-lead-score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "initialize-lead-score": {
+      "main": [
+        [
+          {
+            "node": "check email confidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check email confidence": {
+      "main": [
+        [
+          {
+            "node":
